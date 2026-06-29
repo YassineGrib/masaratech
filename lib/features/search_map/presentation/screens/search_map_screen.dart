@@ -4,6 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/mock_search_data.dart'; // فصل البيانات والـ Seed data
 import 'payment_screen.dart';
+import '../widgets/ai_assistant_sheet.dart';
+import 'notifications_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class SearchMapScreen extends StatefulWidget {
   const SearchMapScreen({super.key});
@@ -491,27 +494,41 @@ class SearchMapScreenState extends State<SearchMapScreen> {
           ),
           Row(
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const HugeIcon(
-                    icon: HugeIcons.strokeRoundedNotification01,
-                    color: AppTheme.primaryColor,
-                    size: 24.0,
-                  ),
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
+              InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const NotificationsScreen(),
                     ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.all(4.0),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const HugeIcon(
+                        icon: HugeIcons.strokeRoundedNotification01,
+                        color: AppTheme.primaryColor,
+                        size: 24.0,
+                      ),
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ],
           ),
@@ -524,6 +541,69 @@ class SearchMapScreenState extends State<SearchMapScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // شريط المساعد الذكي العرضي الجديد المميز
+        GestureDetector(
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (context) => const AIAssistantSheet(),
+            );
+          },
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14.0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE1F5F2), // لون متميز وناعم يناسب طابع Ocean Mist
+              borderRadius: const BorderRadius.all(Radius.circular(20.0)),
+              border: Border.all(color: AppTheme.oceanMist.withAlpha(120), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.oceanMist.withAlpha(20),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.auto_awesome, // أيقونة النجوم اللامعة لـ AI (بدلاً من العقل)
+                  color: AppTheme.oceanMist,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'مساعدك الذكي (مساراتك AI) • ابحث أو استعلم لحظياً',
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.oceanMist,
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                  ),
+                  child: Text(
+                    'تفاعل',
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
