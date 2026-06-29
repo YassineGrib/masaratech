@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "637054961981",
+    "project_id": "masaratech-f1231",
+    "storage_bucket": "masaratech-f1231.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637054961981:android:98821abf3561366912dd54",
+        "android_client_info": {
+          "package_name": "com.masaratech.masaratech"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQ2wUCFJsnx-nEEhKOpEvAq9MRdwaUEmM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

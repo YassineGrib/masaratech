@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "appTitle": "Masaratech",
+  "@appTitle": {
+    "description": "Main application title"
+  },
+  "search": "Search",
+  "@search": {
+    "description": "Search button or tab"
+  },
+  "ticket": "Ticket",
+  "@ticket": {
+    "description": "Digital ticket button or tab"
+  },
+  "tracking": "Tracking",
+  "@tracking": {
+    "description": "Live tracking button or tab"
+  },
+  "profile": "Profile",
+  "@profile": {
+    "description": "Profile button or tab"
+  }
+}

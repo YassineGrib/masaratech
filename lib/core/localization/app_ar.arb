@@ -1,0 +1,23 @@
+{
+  "@@locale": "ar",
+  "appTitle": "مساراتك",
+  "@appTitle": {
+    "description": "اسم التطبيق الرئيسي"
+  },
+  "search": "بحث",
+  "@search": {
+    "description": "زر أو تبويب البحث"
+  },
+  "ticket": "التذكرة",
+  "@ticket": {
+    "description": "زر أو تبويب التذكرة الرقمية"
+  },
+  "tracking": "تتبع الرحلة",
+  "@tracking": {
+    "description": "زر أو تبويب التتبع المباشر"
+  },
+  "profile": "الملف الشخصي",
+  "@profile": {
+    "description": "زر أو تبويب الملف الشخصي"
+  }
+}
