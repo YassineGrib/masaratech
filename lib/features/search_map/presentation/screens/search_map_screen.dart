@@ -3,6 +3,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/mock_search_data.dart'; // فصل البيانات والـ Seed data
+import 'payment_screen.dart';
 
 class SearchMapScreen extends StatefulWidget {
   const SearchMapScreen({super.key});
@@ -1191,98 +1192,7 @@ class SearchMapScreenState extends State<SearchMapScreen> {
     );
   }
 
-  // حوار الحجز الناجح والـ QR الذكي
-  void _showBookingSuccessDialog(MockTrip trip) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20.0),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.check_circle_outline,
-                  color: AppTheme.oceanMist,
-                  size: 56,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'تم الحجز بنجاح!',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'لقد قمت بحجز لرحلتك من ${trip.origin.split('(').first} إلى ${trip.destination.split('(').first}.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.textSecondaryColor.withAlpha(180),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                
-                // رمز QR الموحد المحاكي للتذكرة الذكية
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.alabasterGrey.withAlpha(80),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.qr_code_2, size: 100, color: AppTheme.primaryColor),
-                      const SizedBox(height: 8),
-                      Text(
-                        'رقم التذكرة: ${trip.id}-DZ',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    setState(() {
-                      _showResults = false;
-                    });
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'موافق',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+
 
   // حوار معلومات شركة سوجرال التعريفية
   void _showSogralInfoDialog(BuildContext context) {
@@ -1651,7 +1561,15 @@ class SearchMapScreenState extends State<SearchMapScreen> {
                   ElevatedButton(
                     onPressed: () {
                       Navigator.pop(context);
-                      _showBookingSuccessDialog(trip);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PaymentScreen(
+                            trip: trip,
+                            tripDate: _selectedDate,
+                          ),
+                        ),
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.oceanMist,
