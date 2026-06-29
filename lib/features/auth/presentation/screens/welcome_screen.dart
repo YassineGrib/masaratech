@@ -76,6 +76,17 @@ class WelcomeScreen extends StatelessWidget {
                   // Spacer واحد يدفع كل المحتوى التالي ليكون في الأسفل
                   const Spacer(),
 
+                  // الشعار (Logo) بـ 50% شفافية فوق اسم التطبيق
+                  Opacity(
+                    opacity: 0.8,
+                    child: Image.asset(
+                      'assets/images/masaratechLogo.png',
+                      height: 80,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
                   // اسم التطبيق مع تدرج أو خط عريض (تم نقله للأسفل بالقرب من الزر)
                   Text(
                     welcomeTitle,

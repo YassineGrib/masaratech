@@ -46,7 +46,7 @@ class AboutScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     Image.asset(
-                      'assets/images/logo.png',
+                      'assets/images/masaratechLogo.png',
                       height: 80,
                       fit: BoxFit.contain,
                     ),

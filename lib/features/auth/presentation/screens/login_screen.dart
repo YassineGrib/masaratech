@@ -179,6 +179,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   // 1. عنوان الصفحة الرئيسي بأسلوب مساراتك الممتاز
                   const SizedBox(height: 16),
+                  Image.asset(
+                    'assets/images/masaratechLogo.png',
+                    height: 80,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(height: 16),
                   Text(
                     'مساراتك',
                     textAlign: TextAlign.center,
