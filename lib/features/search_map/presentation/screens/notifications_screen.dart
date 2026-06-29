@@ -50,7 +50,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     NotificationItem(
       id: 'notif-2',
       title: 'انطلاق الحافلة',
-      body: 'حافلة خط باتنة ⬅ الجزائر العاصمة تابعة لـ "سوجرال إكسبريس" انطلقت الآن! يمكنك تتبع مسارها وموقعها المباشر من شاشة التتبع.',
+      body: 'حافلة خط باتنة - الجزائر العاصمة تابعة لـ "سوجرال إكسبريس" انطلقت الآن! يمكنك تتبع مسارها وموقعها المباشر من شاشة التتبع.',
       timestamp: DateTime.now().subtract(const Duration(hours: 1)),
       category: NotificationCategory.trips,
       icon: Icons.directions_bus_outlined,
@@ -68,7 +68,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     NotificationItem(
       id: 'notif-4',
       title: 'عرض محدود: تخفيض اليوم',
-      body: 'خصم ذكي تلقائي بقيمة 15% على رحلة قسنطينة ⬅ باتنة المغادرة بعد ساعتين! احجز مقعدك الآن بقيمة 850 د.ج فقط بدلاً من 1000 د.ج.',
+      body: 'خصم ذكي تلقائي بقيمة 15% على رحلة قسنطينة - باتنة المغادرة بعد ساعتين! احجز مقعدك الآن بقيمة 850 د.ج فقط بدلاً من 1000 د.ج.',
       timestamp: DateTime.now().subtract(const Duration(hours: 6)),
       category: NotificationCategory.deals,
       icon: Icons.local_offer_outlined,

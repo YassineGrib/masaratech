@@ -31,7 +31,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
   late final Map<String, List<LatLng>> _smoothGpsRoutes;
   late final List<String> _routeNames;
   
-  String _selectedRouteName = 'باتنة ⬅ الجزائر العاصمة (عبر سطيف)';
+  String _selectedRouteName = 'باتنة - الجزائر العاصمة (عبر سطيف)';
   late List<LatLng> _activeGpsPath;
 
   // محاكاة تحرك الحافلة والسرعة
@@ -56,7 +56,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
     
     // 1. تعريف المسارات البرية الواقعية الخام
     _gpsRoutes = {
-      'باتنة ⬅ الجزائر العاصمة (عبر سطيف)': [
+      'باتنة - الجزائر العاصمة (عبر سطيف)': [
         const LatLng(35.5559, 6.1743), // باتنة
         const LatLng(35.8000, 6.0500), // عين ياقوت
         const LatLng(36.0300, 5.7500), // العلمة
@@ -66,19 +66,19 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
         const LatLng(36.6000, 3.4000), // الأخضرية
         const LatLng(36.7538, 3.0588), // الجزائر العاصمة
       ],
-      'باتنة ⬅ بسكرة': [
+      'باتنة - بسكرة': [
         const LatLng(35.5559, 6.1743), // باتنة
         const LatLng(35.3500, 5.9500), // تازولت
         const LatLng(35.1500, 5.7500), // القنطرة
         const LatLng(34.8504, 5.7282), // بسكرة
       ],
-      'قسنطينة ⬅ باتنة': [
+      'قسنطينة - باتنة': [
         const LatLng(36.3650, 6.6147), // قسنطينة
         const LatLng(36.0500, 6.4500), // عين مليلة
         const LatLng(35.8000, 6.3000), // عين كرشة
         const LatLng(35.5559, 6.1743), // باتنة
       ],
-      'الجزائر العاصمة ⬅ باتنة (عبر المسيلة)': [
+      'الجزائر العاصمة - باتنة (عبر المسيلة)': [
         const LatLng(36.7538, 3.0588), // الجزائر العاصمة
         const LatLng(36.6000, 3.4000), // الأخضرية
         const LatLng(36.1500, 3.7000), // سور الغزلان
@@ -113,7 +113,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
                 ? 'محطة المسيلة للراحة'
                 : 'محطة سطيف للراحة';
           } else {
-            _nextStop = _selectedRouteName.split('⬅').last.split('(').first.trim();
+            _nextStop = _selectedRouteName.split('-').last.split('(').first.trim();
           }
         });
       }

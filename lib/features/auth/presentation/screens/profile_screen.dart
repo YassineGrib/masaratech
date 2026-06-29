@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart'; // استيراد فايرستور مباشرة
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/routing/app_router.dart';
+import 'financial_details_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -24,7 +25,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _nin = '109876543210987654';
   String _birthDate = '15 ديسمبر 1995';
   String _bloodType = 'O+ (موجب)';
-  String _nationality = 'جزائرية';
+  String _gender = 'ذكر';
   bool _isLoadingData = true;
 
   @override
@@ -51,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _nin = data['nin'] ?? '109876543210987654';
             _birthDate = data['birthDate'] ?? '15 ديسمبر 1995';
             _bloodType = data['bloodType'] ?? 'O+ (موجب)';
-            _nationality = data['nationality'] ?? 'جزائرية';
+            _gender = data['gender'] ?? 'ذكر';
             _isLoadingData = false;
           });
         } else {
@@ -65,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'nin': _nin,
             'birthDate': _birthDate,
             'bloodType': _bloodType,
-            'nationality': _nationality,
+            'gender': _gender,
           });
           setState(() {
             _isLoadingData = false;
@@ -99,7 +100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String nin,
     required String birthDate,
     required String bloodType,
-    required String nationality,
+    required String gender,
   }) async {
     setState(() {
       _isLoadingData = true;
@@ -121,7 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'nin': nin,
           'birthDate': birthDate,
           'bloodType': bloodType,
-          'nationality': nationality,
+          'gender': gender,
         }, SetOptions(merge: true));
         
         // 3. إعادة تحميل البيانات وتحديث الواجهة
@@ -188,8 +189,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               
               const SizedBox(height: 20),
 
-              // 3. قسم المحفظة والرحلات (Wallet & Trips Section)
-              _buildSectionHeader(HugeIcons.strokeRoundedWallet01, 'المحفظة والرحلات'),
+              // 3. قسم الملخص المالي والرحلات (Financial Summary & Trips Section)
+              _buildSectionHeader(HugeIcons.strokeRoundedWallet01, 'الملخص المالي والرحلات'),
               const SizedBox(height: 8),
               _buildWalletAndTripsCard(),
 
@@ -307,10 +308,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: avatarRadius,
               backgroundColor: AppTheme.backgroundColor,
-              backgroundImage: AssetImage('assets/avatars/avatar_male.png'),
+              backgroundImage: AssetImage(_gender == 'أنثى' ? 'assets/avatars/avatar_female.png' : 'assets/avatars/avatar_male.png'),
             ),
           ),
         ),
@@ -366,7 +367,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Divider(height: 24, thickness: 0.5),
             _buildInfoRow('فصيلة الدم', _bloodType, HugeIcons.strokeRoundedFavourite),
             const Divider(height: 24, thickness: 0.5),
-            _buildInfoRow('الجنسية', _nationality, HugeIcons.strokeRoundedFlag01),
+            _buildInfoRow('الجنس', _gender, HugeIcons.strokeRoundedUser02),
           ],
         ),
       ),
@@ -398,56 +399,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // بطاقة المحفظة والرحلات المنجزة
+  // بطاقة الملخص المالي والرحلات المنجزة تفاعلياً
   Widget _buildWalletAndTripsCard() {
-    return const Card(
+    return Card(
       child: Padding(
-        padding: EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(vertical: 16.0),
         child: Row(
           children: [
-            // المحفظة
+            // قسم الملخص المالي تفاعلي
             Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    'رصيد المحفظة',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textSecondaryColor),
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const FinancialDetailsScreen()),
+                  );
+                },
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Column(
+                    children: [
+                      Text(
+                        'إجمالي المشتريات',
+                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondaryColor.withAlpha(200)),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            '4,500 د.ج',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.oceanMist,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 11,
+                            color: AppTheme.oceanMist.withAlpha(200),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 6),
-                  Text(
-                    '2,500 د.ج',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.oceanMist,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-            SizedBox(
+            Container(
               width: 1,
-              height: 40,
-              child: ColoredBox(color: AppTheme.backgroundColor),
+              height: 44,
+              color: AppTheme.backgroundColor,
             ),
             // الرحلات المكتملة
             Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    'الرحلات المكتملة',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textSecondaryColor),
-                  ),
-                  SizedBox(height: 6),
-                  Text(
-                    '14 رحلة',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: Column(
+                  children: [
+                    Text(
+                      'الرحلات المكتملة',
+                      style: TextStyle(fontSize: 12, color: AppTheme.textSecondaryColor.withAlpha(200)),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    const Text(
+                      '14 رحلة',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -465,9 +495,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ninController = TextEditingController(text: _nin);
     final birthDateController = TextEditingController(text: _birthDate);
     final bloodTypeController = TextEditingController(text: _bloodType);
-    final nationalityController = TextEditingController(text: _nationality);
+    final genderController = TextEditingController(text: _gender);
 
-    // الخيارات المعرفة مسبقاً لفصيلة الدم والجنسية
+    // الخيارات المعرفة مسبقاً لفصيلة الدم والجنس
     final List<String> bloodTypesList = [
       'O+ (موجب)', 'O- (سالب)',
       'A+ (موجب)', 'A- (سالب)',
@@ -475,9 +505,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'AB+ (موجب)', 'AB- (سالب)',
     ];
 
-    final List<String> nationalitiesList = [
-      'جزائرية',
-      'أخرى',
+    final List<String> gendersList = [
+      'ذكر',
+      'أنثى',
     ];
 
     showModalBottomSheet(
@@ -646,28 +676,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // الجنسية (قائمة خيارات منسدلة للتحكم الكامل بالـ UX)
+                  // الجنس (قائمة خيارات منسدلة للتحكم الكامل بالـ UX)
                   DropdownButtonFormField<String>(
-                    initialValue: nationalitiesList.contains(nationalityController.text) ? nationalityController.text : null,
+                    initialValue: gendersList.contains(genderController.text) ? genderController.text : null,
                     decoration: const InputDecoration(
-                      hintText: 'الجنسية',
+                      hintText: 'الجنس',
                       prefixIcon: Padding(
                         padding: EdgeInsets.all(12.0),
-                        child: HugeIcon(icon: HugeIcons.strokeRoundedFlag01, color: AppTheme.primaryColor, size: 20),
+                        child: HugeIcon(icon: HugeIcons.strokeRoundedUser02, color: AppTheme.primaryColor, size: 20),
                       ),
                     ),
-                    items: nationalitiesList.map((nat) {
+                    items: gendersList.map((g) {
                       return DropdownMenuItem<String>(
-                        value: nat,
-                        child: Text(nat),
+                        value: g,
+                        child: Text(g),
                       );
                     }).toList(),
                     onChanged: (val) {
                       if (val != null) {
-                        nationalityController.text = val;
+                        genderController.text = val;
                       }
                     },
-                    validator: (val) => val == null || val.isEmpty ? 'الرجاء تحديد الجنسية' : null,
+                    validator: (val) => val == null || val.isEmpty ? 'الرجاء تحديد الجنس' : null,
                   ),
                   const SizedBox(height: 24),
 
@@ -682,7 +712,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           nin: ninController.text.trim(),
                           birthDate: birthDateController.text.trim(),
                           bloodType: bloodTypeController.text.trim(),
-                          nationality: nationalityController.text.trim(),
+                          gender: genderController.text.trim(),
                         );
                       }
                     },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -18,12 +19,48 @@ class _LoginScreenState extends State<LoginScreen> {
   
   bool _isPasswordHidden = true;
   bool _isLoading = false;
+  bool _rememberMe = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberMePreference();
+  }
+
+  Future<void> _loadRememberMePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final remember = prefs.getBool('remember_me') ?? false;
+      if (remember && mounted) {
+        setState(() {
+          _rememberMe = true;
+          _emailController.text = prefs.getString('saved_email') ?? '';
+          _passwordController.text = prefs.getString('saved_password') ?? '';
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveRememberMePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_rememberMe) {
+        await prefs.setString('saved_email', _emailController.text.trim());
+        await prefs.setString('saved_password', _passwordController.text);
+        await prefs.setBool('remember_me', true);
+      } else {
+        await prefs.remove('saved_email');
+        await prefs.remove('saved_password');
+        await prefs.setBool('remember_me', false);
+      }
+    } catch (_) {}
   }
 
   Future<void> _submitForm() async {
@@ -41,7 +78,10 @@ class _LoginScreenState extends State<LoginScreen> {
           setState(() {
             _isLoading = false;
           });
-          Navigator.pushReplacementNamed(context, AppRouter.searchMap);
+          await _saveRememberMePreference();
+          if (mounted) {
+            Navigator.pushReplacementNamed(context, AppRouter.searchMap);
+          }
         }
       } on FirebaseAuthException catch (e) {
         if (mounted) {
@@ -63,7 +103,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 behavior: SnackBarBehavior.floating,
               ),
             );
-            Navigator.pushReplacementNamed(context, AppRouter.searchMap);
+            await _saveRememberMePreference();
+            if (mounted) {
+              Navigator.pushReplacementNamed(context, AppRouter.searchMap);
+            }
             return;
           }
 
@@ -101,7 +144,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 behavior: SnackBarBehavior.floating,
               ),
             );
-            Navigator.pushReplacementNamed(context, AppRouter.searchMap);
+            await _saveRememberMePreference();
+            if (mounted) {
+              Navigator.pushReplacementNamed(context, AppRouter.searchMap);
+            }
             return;
           }
 
@@ -248,22 +294,68 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 12),
 
-                          // زر استعادة كلمة المرور (نسيت كلمة المرور)
-                          Align(
-                            alignment: Alignment.centerLeft, // في اتجاه RTL العربي، جهة اليسار هي النهاية
-                            child: TextButton(
-                              onPressed: () {
-                                // إجراء نسيت كلمة المرور لاحقاً
-                              },
-                              child: const Text(
-                                'نسيت كلمة المرور؟',
-                                style: TextStyle(
-                                  color: AppTheme.secondaryColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                          // تذكرني ونسيت كلمة المرور في سطر واحد متناسق بصرياً
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // خيار تذكرني (أقصى اليمين)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: Checkbox(
+                                      value: _rememberMe,
+                                      activeColor: AppTheme.primaryColor,
+                                      checkColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      onChanged: (value) {
+                                        setState(() {
+                                          _rememberMe = value ?? false;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _rememberMe = !_rememberMe;
+                                      });
+                                    },
+                                    child: const Text(
+                                      'تذكرني',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppTheme.textSecondaryColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              // زر نسيت كلمة المرور؟ (أقصى اليسار)
+                              TextButton(
+                                onPressed: () {
+                                  // إجراء نسيت كلمة المرور لاحقاً
+                                },
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text(
+                                  'نسيت كلمة المرور؟',
+                                  style: TextStyle(
+                                    color: AppTheme.secondaryColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                           const SizedBox(height: 16),
 

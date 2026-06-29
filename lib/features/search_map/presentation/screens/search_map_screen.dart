@@ -7,6 +7,8 @@ import 'payment_screen.dart';
 import '../widgets/ai_assistant_sheet.dart';
 import 'notifications_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 
 class SearchMapScreen extends StatefulWidget {
   const SearchMapScreen({super.key});
@@ -33,6 +35,8 @@ class SearchMapScreenState extends State<SearchMapScreen> {
 
   String? _activeSearchField;
   List<String> _filteredSuggestions = [];
+  StreamSubscription? _userSub;
+  String _userGender = 'ذكر';
 
   @override
   void initState() {
@@ -44,7 +48,27 @@ class SearchMapScreenState extends State<SearchMapScreen> {
     _originController.addListener(() => _filterCities(_originController.text, 'origin'));
     _destinationController.addListener(() => _filterCities(_destinationController.text, 'destination'));
     _mainSearchController.addListener(() => _filterCities(_mainSearchController.text, 'main'));
+
+    // الاستماع الفوري لتعديلات ملف المستخدم لتحديث الصورة الشخصية والاسم ديناميكياً
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      _userSub = FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .snapshots()
+          .listen((snapshot) {
+        if (snapshot.exists && snapshot.data() != null) {
+          final data = snapshot.data()!;
+          if (mounted) {
+            setState(() {
+              _userGender = data['gender'] ?? 'ذكر';
+            });
+          }
+        }
+      });
+    }
   }
+
 
   void _onFocusChange() {
     setState(() {
@@ -97,6 +121,7 @@ class SearchMapScreenState extends State<SearchMapScreen> {
     _originFocusNode.dispose();
     _destinationFocusNode.dispose();
     _mainSearchFocusNode.dispose();
+    _userSub?.cancel();
     super.dispose();
   }
 
@@ -449,7 +474,9 @@ class SearchMapScreenState extends State<SearchMapScreen> {
                 ),
                 child: ClipOval(
                   child: Image.asset(
-                    'assets/avatars/avatar_male.png',
+                    _userGender == 'أنثى'
+                        ? 'assets/avatars/avatar_female.png'
+                        : 'assets/avatars/avatar_male.png',
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return const Icon(Icons.person, color: AppTheme.primaryColor);
@@ -576,7 +603,7 @@ class SearchMapScreenState extends State<SearchMapScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'مساعدك الذكي (مساراتك AI) • ابحث أو استعلم لحظياً',
+                    'مساعدك الذكي (مساراتك AI) • استعلم لحظياً',
                     style: GoogleFonts.ibmPlexSansArabic(
                       color: AppTheme.primaryColor,
                       fontWeight: FontWeight.bold,
@@ -851,40 +878,45 @@ class SearchMapScreenState extends State<SearchMapScreen> {
             ),
           ],
         ),
-        child: ListView.separated(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          itemCount: _filteredSuggestions.length,
-          separatorBuilder: (context, index) => const Divider(height: 1),
-          itemBuilder: (context, index) {
-            final suggestion = _filteredSuggestions[index];
-            return ListTile(
-              dense: true,
-              leading: const Icon(Icons.location_on_outlined, color: AppTheme.secondaryColor, size: 16),
-              title: Text(
-                suggestion,
-                style: const TextStyle(
-                  fontSize: 13,
+        child: Material(
+          color: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(16),
+          child: ListView.separated(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            itemCount: _filteredSuggestions.length,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final suggestion = _filteredSuggestions[index];
+              return ListTile(
+                dense: true,
+                leading: const Icon(Icons.location_on_outlined, color: AppTheme.secondaryColor, size: 16),
+                title: Text(
+                  suggestion,
+                  style: const TextStyle(
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-              onTap: () {
-                setState(() {
-                  if (fieldType == 'origin') {
-                    _originController.text = suggestion;
-                  } else if (fieldType == 'destination') {
-                    _destinationController.text = suggestion;
-                  } else if (fieldType == 'main') {
-                    _mainSearchController.text = suggestion;
-                    _originController.text = suggestion;
-                  }
+                onTap: () {
+                  setState(() {
+                    if (fieldType == 'origin') {
+                      _originController.text = suggestion;
+                    } else if (fieldType == 'destination') {
+                      _destinationController.text = suggestion;
+                    } else if (fieldType == 'main') {
+                      _mainSearchController.text = suggestion;
+                      _originController.text = suggestion;
+                    }
 
-                  FocusScope.of(context).unfocus();
-                  _activeSearchField = null;
-                  _filteredSuggestions.clear();
-                });
-              },
-            );
-          },
+                    FocusScope.of(context).unfocus();
+                    _activeSearchField = null;
+                    _filteredSuggestions.clear();
+                  });
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -914,7 +946,7 @@ class SearchMapScreenState extends State<SearchMapScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '${_originController.text.split('(').first} ⬅ ${_destinationController.text.split('(').first}',
+                              '${_originController.text.split('(').first} - ${_destinationController.text.split('(').first}',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,

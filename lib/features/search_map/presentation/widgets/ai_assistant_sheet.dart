@@ -215,7 +215,7 @@ class _AIAssistantSheetState extends State<AIAssistantSheet> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              'مسار البحث: $_selectedOrigin ⬅ جاري تحديد محطة الوصول...',
+              'مسار البحث: $_selectedOrigin - جاري تحديد محطة الوصول...',
               style: GoogleFonts.ibmPlexSansArabic(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -262,7 +262,7 @@ class _AIAssistantSheetState extends State<AIAssistantSheet> {
                     const Icon(Icons.directions_bus, size: 14, color: AppTheme.secondaryColor),
                     const SizedBox(width: 6),
                     Text(
-                      '$_selectedOrigin ⬅ $_selectedDestination',
+                      '$_selectedOrigin - $_selectedDestination',
                       style: GoogleFonts.ibmPlexSansArabic(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimaryColor),
                     ),
                   ],
