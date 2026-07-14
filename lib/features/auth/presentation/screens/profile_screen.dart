@@ -28,6 +28,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _gender = 'ذكر';
   bool _isLoadingData = true;
 
+  // إحصائيات المشتريات والرحلات ديناميكياً من Firestore
+  double _totalSpent = 4500.0;
+  int _completedTripsCount = 14;
+
   @override
   void initState() {
     super.initState();
@@ -53,7 +57,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _birthDate = data['birthDate'] ?? '15 ديسمبر 1995';
             _bloodType = data['bloodType'] ?? 'O+ (موجب)';
             _gender = data['gender'] ?? 'ذكر';
-            _isLoadingData = false;
           });
         } else {
           // في حال عدم وجود وثيقة في Firestore بعد (مثلاً حساب قديم) نقوم بإنشائها بالقيم الافتراضية
@@ -68,10 +71,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'bloodType': _bloodType,
             'gender': _gender,
           });
+        }
+
+        // جلب الحجوزات لحساب إجمالي المشتريات والرحلات المكتملة ديناميكياً
+        final bookingsSnapshot = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('my_bookings')
+            .get();
+
+        if (bookingsSnapshot.docs.isNotEmpty) {
+          double spentSum = 0;
+          int completedCount = 0;
+          final todayStr = DateTime.now().toIso8601String().substring(0, 10);
+
+          for (var doc in bookingsSnapshot.docs) {
+            final data = doc.data();
+            spentSum += (data['pricePaid'] as num?)?.toDouble() ?? 0.0;
+            final tripDate = data['tripDate']?.toString() ?? todayStr;
+            if (tripDate.compareTo(todayStr) < 0) {
+              completedCount++;
+            }
+          }
+
           setState(() {
-            _isLoadingData = false;
+            _totalSpent = spentSum;
+            _completedTripsCount = completedCount;
+          });
+        } else {
+          // إذا لم تكن هناك أي حجوزات بعد، نضع صفر كقيم افتراضية للمستخدم الجديد
+          setState(() {
+            _totalSpent = 0.0;
+            _completedTripsCount = 0;
           });
         }
+
+        setState(() {
+          _isLoadingData = false;
+        });
       } catch (e) {
         setState(() {
           _isLoadingData = false;
@@ -401,6 +438,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // بطاقة الملخص المالي والرحلات المنجزة تفاعلياً
   Widget _buildWalletAndTripsCard() {
+    // تنسيق وعرض الرقم المالي بفواصل الآلاف المناسبة
+    final totalSpentFormatted = _totalSpent.toStringAsFixed(0).replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -431,9 +474,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            '4,500 د.ج',
-                            style: TextStyle(
+                          Text(
+                            '$totalSpentFormatted د.ج',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.oceanMist,
@@ -468,9 +511,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(fontSize: 12, color: AppTheme.textSecondaryColor.withAlpha(200)),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      '14 رحلة',
-                      style: TextStyle(
+                    Text(
+                      '$_completedTripsCount رحلة',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.primaryColor,

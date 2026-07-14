@@ -6,6 +6,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:masaratech/core/theme/app_theme.dart';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class LiveTrackingScreen extends StatefulWidget {
   const LiveTrackingScreen({super.key});
 
@@ -27,12 +29,12 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
   };
 
   // قائمة المسارات البرية الواقعية التي تربط الولايات عبر الطرق الوطنية
-  late final Map<String, List<LatLng>> _gpsRoutes;
-  late final Map<String, List<LatLng>> _smoothGpsRoutes;
-  late final List<String> _routeNames;
+  final Map<String, List<LatLng>> _gpsRoutes = {};
+  final Map<String, List<LatLng>> _smoothGpsRoutes = {};
+  List<String> _routeNames = [];
   
   String _selectedRouteName = 'باتنة - الجزائر العاصمة (عبر سطيف)';
-  late List<LatLng> _activeGpsPath;
+  List<LatLng> _activeGpsPath = [];
 
   // محاكاة تحرك الحافلة والسرعة
   double _progress = 0.35; // موقع الحافلة الحالي على المسار (0.0 إلى 1.0)
@@ -50,12 +52,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
   // حالة إظهار أو إخفاء البطاقة السفلية
   bool _showBottomCard = true;
 
+  // متغيرات Firestore للتتبع المباشر ديناميكياً
+  List<Map<String, dynamic>> _firestoreRoutes = [];
+  bool _isLoading = true;
+
   @override
   void initState() {
     super.initState();
     
-    // 1. تعريف المسارات البرية الواقعية الخام
-    _gpsRoutes = {
+    // 1. تعريف المسارات البرية الواقعية الخام كحالة افتراضية
+    _gpsRoutes.addAll({
       'باتنة - الجزائر العاصمة (عبر سطيف)': [
         const LatLng(35.5559, 6.1743), // باتنة
         const LatLng(35.8000, 6.0500), // عين ياقوت
@@ -88,10 +94,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
         const LatLng(35.6000, 5.5000), // بريكة
         const LatLng(35.5559, 6.1743), // باتنة
       ],
-    };
+    });
 
     // 2. توليد منحنيات بيزيه الناعمة لتحسين دقة المسارات على الخريطة
-    _smoothGpsRoutes = {};
     _gpsRoutes.forEach((key, rawPath) {
       _smoothGpsRoutes[key] = _createSmoothPath(rawPath);
     });
@@ -127,6 +132,153 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
         });
       }
     });
+
+    // تحميل وبذر المسارات من قاعدة بيانات Firestore
+    _loadTrackingRoutes();
+  }
+
+  Future<void> _seedDefaultTrackingRoutes() async {
+    final ref = FirebaseFirestore.instance.collection('tracking_routes');
+    final snapshot = await ref.limit(1).get();
+    if (snapshot.docs.isNotEmpty) {
+      return; // Already seeded
+    }
+
+    final defaultRoutes = [
+      {
+        'routeName': 'باتنة - الجزائر العاصمة (عبر سطيف)',
+        'gpsPath': [
+          {'lat': 35.5559, 'lng': 6.1743}, // باتنة
+          {'lat': 35.8000, 'lng': 6.0500}, // عين ياقوت
+          {'lat': 36.0300, 'lng': 5.7500}, // العلمة
+          {'lat': 36.1901, 'lng': 5.4137}, // سطيف
+          {'lat': 36.0600, 'lng': 4.7500}, // البرج
+          {'lat': 36.3700, 'lng': 3.9000}, // البويرة
+          {'lat': 36.6000, 'lng': 3.4000}, // الأخضرية
+          {'lat': 36.7538, 'lng': 3.0588}, // الجزائر العاصمة
+        ],
+        'busId': 'TR-101 (سوجرال إكسبريس)',
+        'driverName': 'عمي أحمد الباتني',
+        'driverRating': 4.9,
+        'nextStop': 'محطة سطيف للراحة',
+      },
+      {
+        'routeName': 'باتنة - بسكرة',
+        'gpsPath': [
+          {'lat': 35.5559, 'lng': 6.1743}, // باتنة
+          {'lat': 35.3500, 'lng': 5.9500}, // تازولت
+          {'lat': 35.1500, 'lng': 5.7500}, // القنطرة
+          {'lat': 34.8504, 'lng': 5.7282}, // بسكرة
+        ],
+        'busId': 'TR-401 (سوجرال إكسبريس)',
+        'driverName': 'خالد مكي',
+        'driverRating': 4.8,
+        'nextStop': 'محطة القنطرة للراحة',
+      },
+      {
+        'routeName': 'قسنطينة - باتنة',
+        'gpsPath': [
+          {'lat': 36.3650, 'lng': 6.6147}, // قسنطينة
+          {'lat': 36.0500, 'lng': 6.4500}, // عين مليلة
+          {'lat': 35.8000, 'lng': 6.3000}, // عين كرشة
+          {'lat': 35.5559, 'lng': 6.1743}, // باتنة
+        ],
+        'busId': 'TR-202 (سوجرال إكسبريس)',
+        'driverName': 'عبد القادر بن عيسى',
+        'driverRating': 4.6,
+        'nextStop': 'محطة عين مليلة',
+      },
+      {
+        'routeName': 'الجزائر العاصمة - باتنة (عبر المسيلة)',
+        'gpsPath': [
+          {'lat': 36.7538, 'lng': 3.0588}, // الجزائر العاصمة
+          {'lat': 36.6000, 'lng': 3.4000}, // الأخضرية
+          {'lat': 36.1500, 'lng': 3.7000}, // سور الغزلان
+          {'lat': 35.8500, 'lng': 4.1000}, // ونوغة
+          {'lat': 35.7058, 'lng': 4.5419}, // المسيلة
+          {'lat': 35.6500, 'lng': 5.0000}, // مقرة
+          {'lat': 35.6000, 'lng': 5.5000}, // بريكة
+          {'lat': 35.5559, 'lng': 6.1743}, // باتنة
+        ],
+        'busId': 'TR-101 (سوجرال إكسبريس)',
+        'driverName': 'عمي أحمد الباتني',
+        'driverRating': 4.9,
+        'nextStop': 'محطة المسيلة للراحة',
+      }
+    ];
+
+    final batch = FirebaseFirestore.instance.batch();
+    for (var route in defaultRoutes) {
+      final docId = (route['routeName'] as String).replaceAll(' ', '_').replaceAll('(', '').replaceAll(')', '');
+      final docRef = ref.doc(docId);
+      batch.set(docRef, route);
+    }
+    await batch.commit();
+  }
+
+  Future<void> _loadTrackingRoutes() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await _seedDefaultTrackingRoutes();
+
+      final snapshot = await FirebaseFirestore.instance.collection('tracking_routes').get();
+      final routes = snapshot.docs.map((doc) => doc.data()).toList();
+
+      if (mounted) {
+        setState(() {
+          _firestoreRoutes = routes;
+          
+          _gpsRoutes.clear();
+          _smoothGpsRoutes.clear();
+          
+          for (var route in routes) {
+            final name = route['routeName'] as String;
+            final pathList = route['gpsPath'] as List<dynamic>;
+            final rawPath = pathList.map((item) {
+              final m = item as Map<String, dynamic>;
+              return LatLng(
+                (m['lat'] as num).toDouble(),
+                (m['lng'] as num).toDouble(),
+              );
+            }).toList();
+
+            _gpsRoutes[name] = rawPath;
+            _smoothGpsRoutes[name] = _createSmoothPath(rawPath);
+          }
+
+          _routeNames = _gpsRoutes.keys.toList();
+          if (_routeNames.contains(_selectedRouteName)) {
+            _activeGpsPath = _smoothGpsRoutes[_selectedRouteName]!;
+          } else if (_routeNames.isNotEmpty) {
+            _selectedRouteName = _routeNames.first;
+            _activeGpsPath = _smoothGpsRoutes[_selectedRouteName]!;
+          }
+          
+          final currentRouteData = _firestoreRoutes.firstWhere(
+            (r) => r['routeName'] == _selectedRouteName,
+            orElse: () => _firestoreRoutes.first,
+          );
+          
+          _busId = currentRouteData['busId'] ?? '';
+          _driverName = currentRouteData['driverName'] ?? '';
+          _driverRating = (currentRouteData['driverRating'] as num?)?.toDouble() ?? 0.0;
+          _nextStop = currentRouteData['nextStop'] ?? '';
+          
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading tracking routes: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   // توليد مسار منحني ناعم من خلال استيفاء نقاط بيزيه الرباعية
@@ -173,18 +325,31 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
       _activeGpsPath = _smoothGpsRoutes[newRoute]!;
       _progress = 0.15; // البدء من البداية للرحلة الجديدة
       
-      if (newRoute.contains('بسكرة')) {
-        _busId = 'TR-401 (سوجرال إكسبريس)';
-        _driverName = 'خالد مكي';
-        _driverRating = 4.8;
-      } else if (newRoute.contains('قسنطينة')) {
-        _busId = 'TR-202 (سوجرال إكسبريس)';
-        _driverName = 'عبد القادر بن عيسى';
-        _driverRating = 4.6;
+      final routeData = _firestoreRoutes.firstWhere(
+        (r) => r['routeName'] == newRoute,
+        orElse: () => <String, dynamic>{},
+      );
+      
+      if (routeData.isNotEmpty) {
+        _busId = routeData['busId'] ?? '';
+        _driverName = routeData['driverName'] ?? '';
+        _driverRating = (routeData['driverRating'] as num?)?.toDouble() ?? 0.0;
+        _nextStop = routeData['nextStop'] ?? '';
       } else {
-        _busId = 'TR-101 (سوجرال إكسبريس)';
-        _driverName = 'عمي أحمد الباتني';
-        _driverRating = 4.9;
+        // Fallback static lookup
+        if (newRoute.contains('بسكرة')) {
+          _busId = 'TR-401 (سوجرال إكسبريس)';
+          _driverName = 'خالد مكي';
+          _driverRating = 4.8;
+        } else if (newRoute.contains('قسنطينة')) {
+          _busId = 'TR-202 (سوجرال إكسبريس)';
+          _driverName = 'عبد القادر بن عيسى';
+          _driverRating = 4.6;
+        } else {
+          _busId = 'TR-101 (سوجرال إكسبريس)';
+          _driverName = 'عمي أحمد الباتني';
+          _driverRating = 4.9;
+        }
       }
     });
 
@@ -390,9 +555,24 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with SingleTick
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            'رحلة التتبع النشطة',
-                            style: GoogleFonts.ibmPlexSansArabic(fontSize: 10, color: AppTheme.textSecondaryColor),
+                          Row(
+                            children: [
+                              Text(
+                                'رحلة التتبع النشطة',
+                                style: GoogleFonts.ibmPlexSansArabic(fontSize: 10, color: AppTheme.textSecondaryColor),
+                              ),
+                              if (_isLoading) ...[
+                                const SizedBox(width: 8),
+                                const SizedBox(
+                                  width: 10,
+                                  height: 10,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
+                                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.oceanMist),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           DropdownButtonHideUnderline(
                             child: DropdownButton<String>(

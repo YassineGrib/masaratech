@@ -24,64 +24,18 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
     _fetchTickets();
   }
 
-  // جلب التذاكر من Firestore مع دمج تذاكر تجريبية إضافية لضمان جمالية الواجهة
-  Future<void> _fetchTickets() async {
-    setState(() {
-      _isLoading = true;
-      _activeTickets = [];
-      _archivedTickets = [];
-    });
+  Future<void> _seedDefaultTickets(String uid) async {
+    final ref = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('my_bookings');
 
-    final user = FirebaseAuth.instance.currentUser;
-    List<Map<String, dynamic>> fetchedList = [];
-
-    if (user != null) {
-      try {
-        final snapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('my_bookings')
-            .orderBy('createdAt', descending: true)
-            .get();
-
-        for (var doc in snapshot.docs) {
-          fetchedList.add(doc.data());
-        }
-      } catch (e) {
-        debugPrint('Error fetching from firestore: $e');
-      }
+    final snapshot = await ref.limit(1).get();
+    if (snapshot.docs.isNotEmpty) {
+      return; // Already seeded or has bookings
     }
 
-    // فرز وتصنيف التذاكر بناءً على تاريخ المغادرة
-    final now = DateTime.now();
-    final todayStr = now.toIso8601String().substring(0, 10);
-
-    for (var ticket in fetchedList) {
-      final tripDateStr = ticket['tripDate'] ?? todayStr;
-      final isPast = tripDateStr.compareTo(todayStr) < 0;
-
-      if (isPast) {
-        _archivedTickets.add(ticket);
-      } else {
-        _activeTickets.add(ticket);
-      }
-    }
-
-    // إذا كانت القائمة فارغة (مستخدم جديد أو ضيف)، نقوم بإدراج تذاكر تجريبية فائقة الروعة
-    if (_activeTickets.isEmpty && _archivedTickets.isEmpty) {
-      _loadMockTickets();
-    }
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  // تحميل تذاكر تجريبية محاكية لغرض المعاينة الجمالية والتحقق البصري
-  void _loadMockTickets() {
-    _activeTickets = [
+    final mockBookings = [
       {
         'bookingId': 'BK-789215',
         'tripId': 'TR-101',
@@ -104,6 +58,7 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
         'hasWifi': true,
         'hasTv': true,
         'stopsForRest': true,
+        'createdAt': FieldValue.serverTimestamp(),
       },
       {
         'bookingId': 'BK-456102',
@@ -127,10 +82,8 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
         'hasWifi': true,
         'hasTv': true,
         'stopsForRest': false,
-      }
-    ];
-
-    _archivedTickets = [
+        'createdAt': FieldValue.serverTimestamp(),
+      },
       {
         'bookingId': 'BK-102948',
         'tripId': 'TR-202',
@@ -153,8 +106,76 @@ class _DigitalTicketScreenState extends State<DigitalTicketScreen> {
         'hasWifi': true,
         'hasTv': false,
         'stopsForRest': false,
+        'createdAt': FieldValue.serverTimestamp(),
       }
     ];
+
+    final batch = FirebaseFirestore.instance.batch();
+    for (var booking in mockBookings) {
+      final docRef = ref.doc(booking['bookingId'] as String);
+      batch.set(docRef, booking);
+    }
+    await batch.commit();
+  }
+
+  // جلب التذاكر من Firestore
+  Future<void> _fetchTickets() async {
+    setState(() {
+      _isLoading = true;
+      _activeTickets = [];
+      _archivedTickets = [];
+    });
+
+    final user = FirebaseAuth.instance.currentUser;
+    List<Map<String, dynamic>> fetchedList = [];
+
+    if (user != null) {
+      try {
+        // بذر الحجوزات الافتراضية أولاً في حال عدم وجود أي حجوزات
+        await _seedDefaultTickets(user.uid);
+
+        // جلب الحجوزات من Firestore بدون orderBy لمنع مشاكل الفهرسة (Indexing)
+        final snapshot = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('my_bookings')
+            .get();
+
+        for (var doc in snapshot.docs) {
+          fetchedList.add(doc.data());
+        }
+
+        // فرز الحجوزات محلياً حسب تاريخ الرحلة تنازلياً
+        fetchedList.sort((a, b) {
+          final aDate = a['tripDate']?.toString() ?? '';
+          final bDate = b['tripDate']?.toString() ?? '';
+          return bDate.compareTo(aDate);
+        });
+      } catch (e) {
+        debugPrint('Error fetching from firestore: $e');
+      }
+    }
+
+    // فرز وتصنيف التذاكر بناءً على تاريخ المغادرة
+    final now = DateTime.now();
+    final todayStr = now.toIso8601String().substring(0, 10);
+
+    for (var ticket in fetchedList) {
+      final tripDateStr = ticket['tripDate'] ?? todayStr;
+      final isPast = tripDateStr.compareTo(todayStr) < 0;
+
+      if (isPast) {
+        _archivedTickets.add(ticket);
+      } else {
+        _activeTickets.add(ticket);
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   // التبديل بين توسيع وانكماش تذكرة معينة

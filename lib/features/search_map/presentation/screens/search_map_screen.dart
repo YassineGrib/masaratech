@@ -37,6 +37,8 @@ class SearchMapScreenState extends State<SearchMapScreen> {
   List<String> _filteredSuggestions = [];
   StreamSubscription? _userSub;
   String _userGender = 'ذكر';
+  List<MockTrip> _firestoreTrips = [];
+  bool _isLoadingTrips = false;
 
   @override
   void initState() {
@@ -66,6 +68,41 @@ class SearchMapScreenState extends State<SearchMapScreen> {
           }
         }
       });
+    }
+
+    // بذر وتنزيل مسارات الرحلات ديناميكياً من قاعدة البيانات Firestore
+    _loadTrips();
+  }
+
+  Future<void> _loadTrips() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingTrips = true;
+    });
+
+    try {
+      // بذر البيانات أولاً في حال خلو قاعدة البيانات
+      await MockSearchData.seedTripsToFirestore();
+
+      // جلب البيانات من Firestore
+      final snapshot = await FirebaseFirestore.instance.collection('trips').get();
+      final trips = snapshot.docs
+          .map((doc) => MockTrip.fromMap(doc.data()))
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _firestoreTrips = trips;
+          _isLoadingTrips = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('خطأ أثناء تحميل المسارات من Firestore: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingTrips = false;
+        });
+      }
     }
   }
 
@@ -313,12 +350,15 @@ class SearchMapScreenState extends State<SearchMapScreen> {
     );
   }
 
-  // فلترة وعرض نتائج البحث من الـ Seed Data
+  // فلترة وعرض نتائج البحث من الـ Seed Data وقاعدة البيانات Firestore
   List<MockTrip> _getSearchResults() {
     final originText = _originController.text.trim();
     final destText = _destinationController.text.trim();
 
-    final matched = MockSearchData.mockTrips.where((trip) {
+    // جلب البيانات من القائمة المحلية المسترجعة من Firestore، وإذا كانت فارغة نقوم بالتراجع التلقائي للبيانات المرفقة بالتطبيق
+    final sourceTrips = _firestoreTrips.isNotEmpty ? _firestoreTrips : MockSearchData.mockTrips;
+
+    final matched = sourceTrips.where((trip) {
       final tripOrigin = trip.origin.toLowerCase();
       final tripDest = trip.destination.toLowerCase();
       return tripOrigin.contains(originText.toLowerCase()) && 
@@ -327,7 +367,7 @@ class SearchMapScreenState extends State<SearchMapScreen> {
 
     if (matched.isEmpty) {
       // مطابقة مرنة للولايات القريبة كبديل في حال عدم مطابقة محطات محددة
-      return MockSearchData.mockTrips.where((trip) {
+      return sourceTrips.where((trip) {
         return trip.origin.toLowerCase().contains(originText.toLowerCase()) ||
                trip.destination.toLowerCase().contains(destText.toLowerCase());
       }).toList();
@@ -991,6 +1031,15 @@ class SearchMapScreenState extends State<SearchMapScreen> {
             ),
           ),
         ),
+        if (_isLoadingTrips)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.0),
+            child: LinearProgressIndicator(
+              backgroundColor: Colors.transparent,
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.oceanMist),
+              minHeight: 2,
+            ),
+          ),
         const SizedBox(height: 16),
 
         Row(
