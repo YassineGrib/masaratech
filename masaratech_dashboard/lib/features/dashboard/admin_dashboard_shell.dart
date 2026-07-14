@@ -4,6 +4,7 @@ import '../overview/overview_view.dart';
 import '../trips/trips_view.dart';
 import '../bookings/bookings_view.dart';
 import '../settings/settings_view.dart';
+import '../auth/admin_login_page.dart';
 
 class AdminDashboardShell extends StatefulWidget {
   const AdminDashboardShell({super.key});
@@ -115,6 +116,44 @@ class _AdminDashboardShellState extends State<AdminDashboardShell> {
           _buildSidebarItem(3, 'إعدادات النظام والعمولة', Icons.settings_rounded),
 
           const Spacer(),
+
+          // زر تسجيل الخروج
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
+            child: InkWell(
+              onTap: () {
+                AuthState.isAuthenticated = false;
+                Navigator.pushReplacementNamed(context, '/');
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withAlpha(20),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.logout_rounded,
+                      color: Colors.redAccent,
+                      size: 20,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'تسجيل الخروج',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
 
           // معلومات المشغل الحالي في الأسفل
           Padding(

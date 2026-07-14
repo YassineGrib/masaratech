@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "masaratech-f1231"
+  },
+  "targets": {
+    "masaratech-f1231": {
+      "hosting": {
+        "landing": [
+          "masaratech-f1231"
+        ],
+        "dashboard": [
+          "masaratech-admin-f1231"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
